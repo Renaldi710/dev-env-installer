@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dev Env Installer</title>
+    <style>
+        :root {
+            --bg: #1e1e2e;
+            --surface: #313244;
+            --text: #cdd6f4;
+            --primary: #89b4fa;
+            --success: #a6e3a1;
+            --danger: #f38ba8;
+            --warning: #f9e2af;
+            --radius: 8px;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { margin-top: 0; margin-bottom: 20px; font-size: 1.5rem; }
+        .card {
+            background-color: var(--surface);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .title-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        h2 { margin: 0; font-size: 1.1rem; width: 140px; }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .badge.installed { background-color: var(--success); color: #000; }
+        .badge.missing { background-color: var(--danger); color: #000; }
+        .badge.installing { background-color: var(--warning); color: #000; }
+        
+        select, input, button {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: none;
+            font-size: 0.9rem;
+            background-color: var(--bg);
+            color: var(--text);
+            border: 1px solid #45475a;
+        }
+        button {
+            background-color: var(--primary);
+            color: #11111b;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { background-color: #585b70; cursor: not-allowed; }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .log-area {
+            background-color: #11111b;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            height: 120px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            display: none;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background-color: var(--bg);
+            border-radius: 3px;
+            overflow: hidden;
+            display: none;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 30%;
+            background-color: var(--primary);
+            animation: indeterminate 1.5s infinite linear;
+            transform-origin: 0% 50%;
+        }
+
+        @keyframes indeterminate {
+            0% { transform: translateX(-100%) scaleX(0.2); }
+            50% { transform: translateX(0%) scaleX(0.5); }
+            100% { transform: translateX(200%) scaleX(0.2); }
+        }
+
+        .mysql-setup {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Ubuntu Dev Env Installer</h1>
+    
+    <!-- PHP -->
+    <div class="card" id="card-php">
+        <div class="header">
+            <div class="title-area">
+                <h2>PHP</h2>
+                <span class="badge" id="badge-php">Checking...</span>
+            </div>
+            <div class="controls" id="controls-php">
+                <select id="php-version">
+                    <option value="8.3">8.3</option>
+                    <option value="8.2">8.2</option>
+                    <option value="8.1">8.1</option>
+                </select>
+                <button onclick="installTool('php')">Install</button>
+            </div>
+        </div>
+        <div class="progress-container" id="progress-php"><div class="progress-bar"></div></div>
+        <div class="log-area" id="log-php"></div>
+    </div>
+
+    <!-- Composer -->
+    <div class="card" id="card-composer">
+        <div class="header">
+            <div class="title-area">
+                <h2>Composer</h2>
+                <span class="badge" id="badge-composer">Checking...</span>
+            </div>
+            <div class="controls" id="controls-composer">
+                <button onclick="installTool('composer')">Install</button>
+            </div>
+        </div>
+        <div class="progress-container" id="progress-composer"><div class="progress-bar"></div></div>
+        <div class="log-area" id="log-composer"></div>
+    </div>
+
+    <!-- MySQL -->
+    <div class="card" id="card-mysql">
+        <div class="header">
+            <div class="title-area">
+                <h2>MySQL</h2>
+                <span class="badge" id="badge-mysql">Checking...</span>
+            </div>
+            <div class="controls" id="controls-mysql">
+                <button onclick="installTool('mysql')">Install</button>
+            </div>
+        </div>
+        <div class="progress-container" id="progress-mysql"><div class="progress-bar"></div></div>
+        <div class="log-area" id="log-mysql"></div>
+        <div class="mysql-setup" id="mysql-setup">
+            <input type="text" id="mysql-db" placeholder="Database Name">
+            <input type="text" id="mysql-user" placeholder="Database User">
+            <input type="password" id="mysql-pass" placeholder="Database Password">
+            <button onclick="configureMysql()">Create Database & User</button>
+        </div>
+    </div>
+
+    <!-- Node.js -->
+    <div class="card" id="card-node">
+        <div class="header">
+            <div class="title-area">
+                <h2>Node.js (NVM LTS)</h2>
+                <span class="badge" id="badge-node">Checking...</span>
+            </div>
+            <div class="controls" id="controls-node">
+                <button onclick="installTool('node')">Install</button>
+            </div>
+        </div>
+        <div class="progress-container" id="progress-node"><div class="progress-bar"></div></div>
+        <div class="log-area" id="log-node"></div>
+    </div>
+
+    <script>
+        const { invoke } = window.__TAURI__.core;
+        const { listen } = window.__TAURI__.event;
+
+        async function init() {
+            // Listen for streaming log output from rust backend
+            listen('install-log', (event) => {
+                const { tool, message } = event.payload;
+                const logArea = document.getElementById(`log-${tool}`);
+                logArea.style.display = 'block';
+                logArea.textContent += message + '\n';
+                logArea.scrollTop = logArea.scrollHeight;
+            });
+
+            await checkStatus();
+        }
+
+        function updateBadge(tool, version) {
+            const badge = document.getElementById(`badge-${tool}`);
+            const controls = document.getElementById(`controls-${tool}`);
+            if (version) {
+                const shortVer = version.substring(0, 40) + (version.length > 40 ? '...' : '');
+                badge.textContent = `Installed (${shortVer})`;
+                badge.className = 'badge installed';
+                controls.style.display = 'none';
+            } else {
+                badge.textContent = 'Not Installed';
+                badge.className = 'badge missing';
+                controls.style.display = 'flex';
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const status = await invoke('check_status');
+                updateBadge('php', status.php);
+                updateBadge('composer', status.composer);
+                updateBadge('mysql', status.mysql);
+                updateBadge('node', status.node);
+            } catch (e) {
+                console.error("Error checking status", e);
+            }
+        }
+
+        async function installTool(tool) {
+            const badge = document.getElementById(`badge-${tool}`);
+            const logArea = document.getElementById(`log-${tool}`);
+            const progress = document.getElementById(`progress-${tool}`);
+            const controls = document.getElementById(`controls-${tool}`);
+
+            badge.textContent = 'Installing...';
+            badge.className = 'badge installing';
+            logArea.textContent = '';
+            logArea.style.display = 'block';
+            progress.style.display = 'block';
+            
+            const buttons = controls.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            try {
+                if (tool === 'php') {
+                    const version = document.getElementById('php-version').value;
+                    await invoke('install_php', { version });
+                } else if (tool === 'composer') {
+                    await invoke('install_composer');
+                } else if (tool === 'mysql') {
+                    await invoke('install_mysql');
+                    document.getElementById('mysql-setup').style.display = 'flex';
+                } else if (tool === 'node') {
+                    await invoke('install_node');
+                }
+                
+                await checkStatus();
+            } catch (e) {
+                logArea.textContent += `\nError: ${e}\n`;
+                badge.textContent = 'Failed';
+                badge.className = 'badge missing';
+                buttons.forEach(b => b.disabled = false);
+            } finally {
+                progress.style.display = 'none';
+            }
+        }
+
+        async function configureMysql() {
+            const db = document.getElementById('mysql-db').value;
+            const user = document.getElementById('mysql-user').value;
+            const pass = document.getElementById('mysql-pass').value;
+            const logArea = document.getElementById('log-mysql');
+            const setupDiv = document.getElementById('mysql-setup');
+
+            if (!db || !user || !pass) {
+                alert("Please fill in all fields");
+                return;
+            }
+
+            try {
+                const btn = setupDiv.querySelector('button');
+                btn.disabled = true;
+                btn.textContent = "Configuring...";
+                await invoke('configure_mysql', { user, pass, db });
+                alert("MySQL configuration successful!");
+                setupDiv.style.display = 'none';
+            } catch (e) {
+                logArea.textContent += `\nConfig Error: ${e}\n`;
+                setupDiv.querySelector('button').disabled = false;
+                setupDiv.querySelector('button').textContent = "Create Database & User";
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Rust
+src-tauri/target/
+**/*.rs.bk
+
+# Node/Web (kalo nanti dipake)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
